@@ -3,6 +3,8 @@ name: ci
 on:
   push:
     branches: [main]
+    tags:
+      - 'v*'
 
 permissions:
   contents: read
@@ -41,21 +43,32 @@ jobs:
       
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+      
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/userviktoriuss/pipeline-lab
+          tags: |
+            type=sha
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
       - name: Build image
         uses: docker/build-push-action@v6
         with:
           context: app
           load: true
-          build-args: APP_VERSION=${{ github.sha }}
-          tags: ghcr.io/userviktoriuss/pipeline-lab:${{ github.sha }}
+          build-args: APP_VERSION=${{ github.ref_name }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/userviktoriuss/pipeline-lab:${{ github.sha }}
+          image-ref: ghcr.io/userviktoriuss/pipeline-lab:${{ steps.meta.outputs.version }}
           severity: CRITICAL
           exit-code: "1"
 
@@ -64,8 +77,7 @@ jobs:
         with:
           context: app
           push: true
-          build-args: APP_VERSION=${{ github.sha }}
-          tags: |
-            ghcr.io/userviktoriuss/pipeline-lab:${{ github.sha }}
-            ghcr.io/userviktoriuss/pipeline-lab:latest
+          build-args: APP_VERSION=${{ github.ref_name }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
