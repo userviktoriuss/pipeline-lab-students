@@ -24,9 +24,9 @@ jobs:
 
       - run: pip install -r app/requirements-dev.txt
 
-      # - run: ruff check app
+      - run: ruff check app
 
-      # - run: pytest app/tests -v
+      - run: pytest app/tests -v
 
   docker:
     needs: lint-test
@@ -125,7 +125,7 @@ jobs:
             fi
           done
 
-      - name: Verify APP_VERSION on root endpoint
+      - name: Verify APP_VERSION
         run: |
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             EXPECTED_VERSION="${GITHUB_REF#refs/tags/v}"
