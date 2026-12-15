@@ -14,4 +14,5 @@ def index():
 
 @app.get("/health")
 def health():
+    return {"status": "internal error"}, 500
     return jsonify(status="ok")
